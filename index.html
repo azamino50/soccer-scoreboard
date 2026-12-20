@@ -495,8 +495,14 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">開催日</label>
-                        <input type="text" id="edit-event-date" placeholder="2026/12/13"
-                            class="w-full bg-afc-bg border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-afc-navy focus:outline-none focus:border-afc-pink">
+                        <div class="grid grid-cols-[1.35fr_1fr_1fr] gap-1">
+                            <select id="edit-event-year" onchange="updateEventDateDayOptions()"
+                                class="w-full bg-afc-bg border border-slate-300 rounded-xl px-1 py-2 text-xs font-bold text-afc-navy text-center focus:outline-none focus:border-afc-pink tabular-nums"></select>
+                            <select id="edit-event-month" onchange="updateEventDateDayOptions()"
+                                class="w-full bg-afc-bg border border-slate-300 rounded-xl px-1 py-2 text-xs font-bold text-afc-navy text-center focus:outline-none focus:border-afc-pink tabular-nums"></select>
+                            <select id="edit-event-day"
+                                class="w-full bg-afc-bg border border-slate-300 rounded-xl px-1 py-2 text-xs font-bold text-afc-navy text-center focus:outline-none focus:border-afc-pink tabular-nums"></select>
+                        </div>
                     </div>
                 </div>
 
@@ -977,8 +983,8 @@
                     },
                     matches: [
                         createMatchObj({ badge: '予選①', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '予選②', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
                         createMatchObj({ badge: '予選③', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
-                        createMatchObj({ badge: '予選⑤', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
                         createMatchObj({ badge: '順位決定戦1回戦', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
                         createMatchObj({ badge: '最終順位決定戦', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 })
                     ]
@@ -2208,21 +2214,107 @@
         // ==========================================
         // 6. 大会設定モーダル & 対戦相手リスト & バックアップ復元 & ワンタップ切替
         // ==========================================
+        function initEventDateSelectors(dateStr) {
+            const yearSel = document.getElementById('edit-event-year');
+            const monthSel = document.getElementById('edit-event-month');
+            if (!yearSel || !monthSel) return;
+
+            const today = new Date();
+            let y = today.getFullYear();
+            let m = today.getMonth() + 1;
+            let d = today.getDate();
+
+            if (dateStr && typeof dateStr === 'string') {
+                const match = dateStr.trim().match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+                if (match) {
+                    y = parseInt(match[1], 10);
+                    m = parseInt(match[2], 10);
+                    d = parseInt(match[3], 10);
+                }
+            }
+
+            const minYear = Math.min(2024, y);
+            const maxYear = Math.max(2030, y);
+            let yHtml = '';
+            for (let yr = minYear; yr <= maxYear; yr++) {
+                yHtml += `<option value="${yr}">${yr}年</option>`;
+            }
+            yearSel.innerHTML = yHtml;
+            yearSel.value = String(y);
+
+            let mHtml = '';
+            for (let mo = 1; mo <= 12; mo++) {
+                const mm = String(mo).padStart(2, '0');
+                mHtml += `<option value="${mm}">${mo}月</option>`;
+            }
+            monthSel.innerHTML = mHtml;
+            monthSel.value = String(Math.min(Math.max(m, 1), 12)).padStart(2, '0');
+
+            updateEventDateDayOptions(d);
+        }
+
+        function updateEventDateDayOptions(preferredDay) {
+            const yearSel = document.getElementById('edit-event-year');
+            const monthSel = document.getElementById('edit-event-month');
+            const daySel = document.getElementById('edit-event-day');
+            if (!yearSel || !monthSel || !daySel) return;
+
+            const y = parseInt(yearSel.value, 10) || new Date().getFullYear();
+            const m = parseInt(monthSel.value, 10) || (new Date().getMonth() + 1);
+            const maxDay = new Date(y, m, 0).getDate();
+
+            const currentDay = preferredDay !== undefined
+                ? parseInt(preferredDay, 10)
+                : (parseInt(daySel.value, 10) || 1);
+            const clampedDay = Math.min(Math.max(currentDay, 1), maxDay);
+
+            let dHtml = '';
+            for (let da = 1; da <= maxDay; da++) {
+                const dd = String(da).padStart(2, '0');
+                dHtml += `<option value="${dd}">${da}日</option>`;
+            }
+            daySel.innerHTML = dHtml;
+            daySel.value = String(clampedDay).padStart(2, '0');
+        }
+
         function openEventModal() {
-            const ev = appState.event;
-            document.getElementById('edit-event-title').value = ev.title || '';
-            document.getElementById('edit-event-team').value = ev.teamName || 'あざみ野FC';
-            document.getElementById('edit-event-date').value = ev.date || '';
-            document.getElementById('edit-event-venue').value = ev.venue || '';
-            document.getElementById('edit-event-players').value = ev.playerCount || '8人制';
-            document.getElementById('edit-event-minutes').value = ev.minutes || 15;
-            document.getElementById('apply-format-all').checked = false;
-            document.getElementById('restore-box').classList.add('hidden');
-            document.getElementById('new-opponent-input').value = '';
-            tempOpponents = Array.isArray(ev.opponents) ? [...ev.opponents] : [];
-            renderEventOpponentsList();
-            selectDefaultFormatType(ev.formatType || 'single');
-            document.getElementById('event-modal').classList.remove('hidden');
+            const modalEl = document.getElementById('event-modal');
+            if (!modalEl) return;
+            try {
+                const ev = (appState && appState.event) ? appState.event : {};
+                const titleEl = document.getElementById('edit-event-title');
+                if (titleEl) titleEl.value = ev.title || '';
+
+                const teamEl = document.getElementById('edit-event-team');
+                if (teamEl) teamEl.value = ev.teamName || 'あざみ野FC';
+
+                initEventDateSelectors(ev.date || '');
+
+                const venueEl = document.getElementById('edit-event-venue');
+                if (venueEl) venueEl.value = ev.venue || '';
+
+                const playersEl = document.getElementById('edit-event-players');
+                if (playersEl) playersEl.value = ev.playerCount || '8人制';
+
+                const minEl = document.getElementById('edit-event-minutes');
+                if (minEl) minEl.value = ev.minutes || 15;
+
+                const applyAllEl = document.getElementById('apply-format-all');
+                if (applyAllEl) applyAllEl.checked = false;
+
+                const restoreBox = document.getElementById('restore-box');
+                if (restoreBox) restoreBox.classList.add('hidden');
+
+                const newOppEl = document.getElementById('new-opponent-input');
+                if (newOppEl) newOppEl.value = '';
+
+                tempOpponents = Array.isArray(ev.opponents) ? [...ev.opponents] : [];
+                renderEventOpponentsList();
+                selectDefaultFormatType(ev.formatType || 'single');
+            } catch (e) {
+                console.error('openEventModal error:', e);
+            }
+            modalEl.classList.remove('hidden');
             refreshIcons();
         }
 
@@ -2274,82 +2366,51 @@
         }
 
         function saveEventSettings() {
-            const title = document.getElementById('edit-event-title').value.trim();
-            const teamName = document.getElementById('edit-event-team').value.trim();
-            const date = document.getElementById('edit-event-date').value.trim();
-            const venue = document.getElementById('edit-event-venue').value.trim();
-            const playerCount = document.getElementById('edit-event-players').value;
-            const minutes = parseInt(document.getElementById('edit-event-minutes').value, 10) || 15;
-            const applyAll = document.getElementById('apply-format-all').checked;
-
-            appState.event.title = title || '大会記録';
-            appState.event.teamName = teamName || 'あざみ野FC';
-            appState.event.date = date;
-            appState.event.venue = venue;
-            appState.event.playerCount = playerCount;
-            appState.event.formatType = tempDefaultFormatType;
-            appState.event.minutes = minutes;
-            appState.event.opponents = [...tempOpponents];
-
-            appState.matches.forEach(m => {
-                m.minutes = minutes;
-                if (applyAll) {
-                    m.formatType = tempDefaultFormatType;
-                }
-            });
-
-            saveState();
-            closeModal('event-modal');
-            renderAll();
-            showToast('設定を保存しました');
-        }
-
-        function exportBackupJson() {
-            const jsonStr = JSON.stringify(appState);
-            const tempInput = document.createElement('textarea');
-            tempInput.value = jsonStr;
-            document.body.appendChild(tempInput);
-            tempInput.select();
             try {
-                document.execCommand('copy');
-                showToast('全データ（履歴・選手含む）をコピーしました！');
-            } catch (e) {
-                showToast('コピーに失敗しました');
-            }
-            document.body.removeChild(tempInput);
-        }
+                const titleEl = document.getElementById('edit-event-title');
+                const teamEl = document.getElementById('edit-event-team');
+                const yearEl = document.getElementById('edit-event-year');
+                const monthEl = document.getElementById('edit-event-month');
+                const dayEl = document.getElementById('edit-event-day');
+                const venueEl = document.getElementById('edit-event-venue');
+                const playersEl = document.getElementById('edit-event-players');
+                const minutesEl = document.getElementById('edit-event-minutes');
+                const applyAllEl = document.getElementById('apply-format-all');
 
-        function toggleRestoreBox() {
-            document.getElementById('restore-box').classList.toggle('hidden');
-        }
+                const title = titleEl ? titleEl.value.trim() : '';
+                const teamName = teamEl ? teamEl.value.trim() : '';
+                const dateYear = yearEl ? yearEl.value : '';
+                const dateMonth = monthEl ? monthEl.value : '';
+                const dateDay = dayEl ? dayEl.value : '';
+                const date = (dateYear && dateMonth && dateDay) ? `${dateYear}/${dateMonth}/${dateDay}` : '';
+                const venue = venueEl ? venueEl.value.trim() : '';
+                const playerCount = playersEl ? playersEl.value : '8人制';
+                const minutes = minutesEl ? (parseInt(minutesEl.value, 10) || 15) : 15;
+                const applyAll = applyAllEl ? applyAllEl.checked : false;
 
-        function importBackupJson() {
-            const raw = document.getElementById('restore-json-input').value.trim();
-            if (!raw) return;
-            try {
-                const parsed = JSON.parse(raw);
-                if (parsed && parsed.event && Array.isArray(parsed.matches) && Array.isArray(parsed.players)) {
-                    if (!Array.isArray(parsed.history)) parsed.history = [];
-                    if (!Array.isArray(parsed.event.opponents)) parsed.event.opponents = [];
-                    if (typeof parsed.event.isRedWhite !== 'boolean') parsed.event.isRedWhite = false;
-                    parsed.matches.forEach(m => {
-                        if (!Array.isArray(m.pkShots)) m.pkShots = [];
-                        if (typeof m.pkUseKickerName !== 'boolean') m.pkUseKickerName = true;
-                        if (!Array.isArray(m.oppGoals)) m.oppGoals = [];
-                        if (!Array.isArray(m.goals)) m.goals = [];
-                        if (m.oppGk1st === undefined) m.oppGk1st = '';
-                        if (m.oppGk2nd === undefined) m.oppGk2nd = '';
-                    });
-                    appState = parsed;
-                    saveState();
-                    closeModal('event-modal');
-                    renderAll();
-                    showToast('データを復元しました！');
-                } else {
-                    showToast('データ形式が正しくありません');
-                }
+                appState.event.title = title || '大会記録';
+                appState.event.teamName = teamName || 'あざみ野FC';
+                appState.event.date = date;
+                appState.event.venue = venue;
+                appState.event.playerCount = playerCount;
+                appState.event.formatType = tempDefaultFormatType;
+                appState.event.minutes = minutes;
+                appState.event.opponents = [...tempOpponents];
+
+                appState.matches.forEach(m => {
+                    m.minutes = minutes;
+                    if (applyAll) {
+                        m.formatType = tempDefaultFormatType;
+                    }
+                });
+
+                saveState();
+                closeModal('event-modal');
+                renderAll();
+                showToast('設定を保存しました');
             } catch (e) {
-                showToast('データの読み込みに失敗しました');
+                console.error('saveEventSettings error:', e);
+                showToast('設定の保存中にエラーが発生しました');
             }
         }
 
