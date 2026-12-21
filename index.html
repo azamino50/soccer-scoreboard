@@ -183,7 +183,7 @@
                         <span class="w-2 h-2 rounded-full bg-afc-pink"></span>
                         <span id="summary-label-text">本日の戦績（自動集計）</span>
                     </span>
-                    <button type="button" onclick="openPresetModal()" class="tap-btn text-[11px] font-extrabold text-afc-navy bg-afc-goldLight hover:bg-afc-gold/30 px-2.5 py-1 rounded-lg border border-afc-gold flex items-center gap-1">
+                    <button type="button" data-action="open-preset-modal" onclick="openPresetModal()" class="tap-btn text-[11px] font-extrabold text-afc-navy bg-afc-goldLight hover:bg-afc-gold/30 px-2.5 py-1 rounded-lg border border-afc-gold flex items-center gap-1">
                         <i data-lucide="refresh-cw" class="w-3 h-3 text-afc-pink"></i> 新規大会 / TRM切替
                     </button>
                 </div>
@@ -576,17 +576,17 @@
                         <i data-lucide="database" class="w-3.5 h-3.5 text-afc-goldDark"></i> 全データバックアップ / 引き継ぎ（選手・履歴含む）
                     </div>
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="exportBackupJson()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
+                        <button type="button" data-action="export-backup" onclick="exportBackupJson()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
                             <i data-lucide="file-up" class="w-3.5 h-3.5 text-afc-pink"></i> バックアップコピー
                         </button>
-                        <button type="button" onclick="toggleRestoreBox()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
+                        <button type="button" data-action="toggle-restore" onclick="toggleRestoreBox()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
                             <i data-lucide="file-down" class="w-3.5 h-3.5 text-afc-navy"></i> データ復元
                         </button>
                     </div>
                     <div id="restore-box" class="hidden mt-2.5 space-y-2 bg-afc-bg p-2.5 rounded-xl border border-slate-200">
                         <textarea id="restore-json-input" rows="3" placeholder="バックアップしたJSONデータをここに貼り付け"
                             class="w-full bg-white border border-slate-300 rounded-lg p-2 text-[11px] font-mono text-afc-navy focus:outline-none"></textarea>
-                        <button type="button" onclick="importBackupJson()" class="w-full py-2 rounded-lg bg-afc-pink text-white font-extrabold text-xs">
+                        <button type="button" data-action="import-backup" onclick="importBackupJson()" class="w-full py-2 rounded-lg bg-afc-pink text-white font-extrabold text-xs">
                             貼り付けたデータで復元する
                         </button>
                     </div>
@@ -668,7 +668,7 @@
             </button>
 
             <button type="button" data-preset="trm_halves" onclick="switchPresetOneTap('trm_halves')" class="preset-option-btn tap-btn w-full p-3 rounded-2xl border-2 border-afc-pink/40 bg-afc-pinkLight/50 hover:bg-afc-pinkLight text-left">
-                <div class="font-extrabold text-xs sm:text-sm text-afc-navy">② トレーニングマッチ（前後半制・4試合）</div>
+                <div class="font-extrabold text-xs sm:text-sm text-afc-navy">② トレーニングマッチ（前後半制・5試合）</div>
                 <div class="text-[11px] text-slate-600 mt-0.5">8人制・15分ハーフ（横並びで前半・後半スコアを同時入力）</div>
             </button>
 
@@ -898,10 +898,11 @@
                         finalResult: ''
                     },
                     matches: [
-                        createMatchObj({ badge: '第1試合', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 }),
-                        createMatchObj({ badge: '第2試合', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 }),
-                        createMatchObj({ badge: '第3試合', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 }),
-                        createMatchObj({ badge: '第4試合', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 })
+                        createMatchObj({ badge: '1試合目', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 }),
+                        createMatchObj({ badge: '2試合目', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 }),
+                        createMatchObj({ badge: '3試合目', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 }),
+                        createMatchObj({ badge: '4試合目', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 }),
+                        createMatchObj({ badge: '5試合目', time: '', court: '', opponent: '', formatType: 'halves', minutes: 15 })
                     ]
                 };
             } else if (presetType === 'trm_single') {
@@ -920,11 +921,11 @@
                         finalResult: ''
                     },
                     matches: [
-                        createMatchObj({ badge: '1本目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
-                        createMatchObj({ badge: '2本目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
-                        createMatchObj({ badge: '3本目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
-                        createMatchObj({ badge: '4本目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
-                        createMatchObj({ badge: '5本目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 })
+                        createMatchObj({ badge: '1試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '2試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '3試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '4試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '5試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 })
                     ]
                 };
             } else if (presetType === 'red_white') {
@@ -943,7 +944,7 @@
                         finalResult: ''
                     },
                     matches: [
-                        createMatchObj({ badge: '第1試合', time: '', court: '', opponent: 'Bチーム', formatType: 'single', minutes: 15 })
+                        createMatchObj({ badge: '1試合目', time: '', court: '', opponent: 'Bチーム', formatType: 'single', minutes: 15 })
                     ]
                 };
             } else if (presetType === 'blank') {
@@ -982,9 +983,9 @@
                         finalResult: ''
                     },
                     matches: [
-                        createMatchObj({ badge: '予選①', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
-                        createMatchObj({ badge: '予選②', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
-                        createMatchObj({ badge: '予選③', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '予選1試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '予選2試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
+                        createMatchObj({ badge: '予選3試合目', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
                         createMatchObj({ badge: '順位決定戦1回戦', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 }),
                         createMatchObj({ badge: '最終順位決定戦', time: '', court: '', opponent: '', formatType: 'single', minutes: 15 })
                     ]
@@ -2173,7 +2174,7 @@
         function addNewMatch() {
             const nextNum = appState.matches.length + 1;
             const ev = appState.event;
-            const defaultBadge = ev.formatType === 'single' ? `${nextNum}本目` : `第${nextNum}試合`;
+            const defaultBadge = (ev.isRedWhite || ev.formatType === 'single') ? `${nextNum}試合目` : `第${nextNum}試合`;
             const defaultOpp = (Array.isArray(ev.opponents) && ev.opponents.length > 0) ? ev.opponents[0] : '';
             const newMatch = createMatchObj({
                 badge: defaultBadge,
@@ -2280,6 +2281,7 @@
         function openEventModal() {
             const modalEl = document.getElementById('event-modal');
             if (!modalEl) return;
+            bindEventModalBackupDelegation();
             try {
                 const ev = (appState && appState.event) ? appState.event : {};
                 const titleEl = document.getElementById('edit-event-title');
@@ -2414,14 +2416,149 @@
             }
         }
 
+        function bindEventModalBackupDelegation() {
+            const modalEl = document.getElementById('event-modal');
+            if (!modalEl || modalEl.dataset.backupDelegated === 'true') return;
+            modalEl.dataset.backupDelegated = 'true';
+            modalEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-action]');
+                if (!btn) return;
+                const action = btn.getAttribute('data-action');
+                if (action === 'export-backup') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    exportBackupJson();
+                } else if (action === 'toggle-restore') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleRestoreBox();
+                } else if (action === 'import-backup') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    importBackupJson();
+                }
+            });
+        }
+
+        function exportBackupJson() {
+            try {
+                const jsonStr = JSON.stringify(appState);
+                const copyFallback = () => {
+                    const tempInput = document.createElement('textarea');
+                    tempInput.value = jsonStr;
+                    tempInput.setAttribute('readonly', '');
+                    tempInput.style.position = 'fixed';
+                    tempInput.style.top = '-9999px';
+                    tempInput.style.left = '-9999px';
+                    document.body.appendChild(tempInput);
+                    tempInput.focus();
+                    tempInput.select();
+                    tempInput.setSelectionRange(0, jsonStr.length);
+                    let ok = false;
+                    try {
+                        ok = document.execCommand('copy');
+                    } catch (err) {
+                        ok = false;
+                    }
+                    document.body.removeChild(tempInput);
+                    showToast(ok ? '全データ（履歴・選手含む）をコピーしました！' : 'コピーに失敗しました');
+                };
+
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(jsonStr)
+                        .then(() => showToast('全データ（履歴・選手含む）をコピーしました！'))
+                        .catch(() => copyFallback());
+                } else {
+                    copyFallback();
+                }
+            } catch (e) {
+                console.error('exportBackupJson error:', e);
+                showToast('バックアップデータの作成に失敗しました');
+            }
+        }
+
+        function toggleRestoreBox() {
+            const box = document.getElementById('restore-box');
+            if (!box) return;
+            const willOpen = box.classList.contains('hidden');
+            box.classList.toggle('hidden');
+            if (willOpen) {
+                requestAnimationFrame(() => {
+                    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    const input = document.getElementById('restore-json-input');
+                    if (input) input.focus();
+                });
+            }
+        }
+
+        function importBackupJson() {
+            const input = document.getElementById('restore-json-input');
+            const raw = input ? input.value.trim() : '';
+            if (!raw) {
+                showToast('JSONデータを貼り付けてください');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.event && Array.isArray(parsed.matches) && Array.isArray(parsed.players)) {
+                    if (!Array.isArray(parsed.history)) parsed.history = [];
+                    if (!Array.isArray(parsed.event.opponents)) parsed.event.opponents = [];
+                    if (typeof parsed.event.isRedWhite !== 'boolean') parsed.event.isRedWhite = false;
+                    parsed.matches.forEach(m => {
+                        if (!Array.isArray(m.pkShots)) m.pkShots = [];
+                        if (typeof m.pkUseKickerName !== 'boolean') m.pkUseKickerName = true;
+                        if (!Array.isArray(m.oppGoals)) m.oppGoals = [];
+                        if (!Array.isArray(m.goals)) m.goals = [];
+                        if (m.oppGk1st === undefined) m.oppGk1st = '';
+                        if (m.oppGk2nd === undefined) m.oppGk2nd = '';
+                    });
+                    appState = parsed;
+                    saveState();
+                    if (input) input.value = '';
+                    closeModal('event-modal');
+                    renderAll();
+                    showToast('データを復元しました！');
+                } else {
+                    showToast('データ形式が正しくありません');
+                }
+            } catch (e) {
+                console.error('importBackupJson error:', e);
+                showToast('データの読み込みに失敗しました');
+            }
+        }
+
+        function applyPreset(presetType) {
+            switchPresetOneTap(presetType);
+        }
+
         function openPresetModal() {
-            const modal = document.getElementById('preset-modal');
-            modal.classList.remove('hidden');
-            bindPresetModalButtons();
-            refreshIcons();
+            try {
+                const modal = document.getElementById('preset-modal');
+                if (!modal) {
+                    showToast('切替モーダルが見つかりませんでした');
+                    return;
+                }
+                bindPresetModalButtons();
+                modal.classList.remove('hidden');
+                refreshIcons();
+            } catch (err) {
+                console.error('openPresetModal error:', err);
+                showToast('切替画面の表示に失敗しました');
+            }
         }
 
         function bindPresetModalButtons() {
+            if (!document.body.dataset.openPresetDelegated) {
+                document.body.dataset.openPresetDelegated = 'true';
+                document.addEventListener('click', (e) => {
+                    const openBtn = e.target.closest('[data-action="open-preset-modal"]');
+                    if (!openBtn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openPresetModal();
+                });
+            }
+
             const modal = document.getElementById('preset-modal');
             if (!modal || modal.dataset.bound === 'true') return;
             modal.dataset.bound = 'true';
@@ -2463,10 +2600,6 @@
                 console.error('Preset switch error:', err);
                 showToast('切替処理中にエラーが発生しました');
             }
-        }
-
-        function applyPreset(presetType) {
-            switchPresetOneTap(presetType);
         }
 
         // ==========================================
@@ -3539,6 +3672,7 @@
             try {
                 loadState();
                 bindPresetModalButtons();
+                bindEventModalBackupDelegation();
                 bindGoalModalAndMatchesDelegation();
                 renderAll();
                 refreshIcons();
