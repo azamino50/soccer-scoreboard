@@ -576,17 +576,17 @@
                         <i data-lucide="database" class="w-3.5 h-3.5 text-afc-goldDark"></i> 全データバックアップ / 引き継ぎ（選手・履歴含む）
                     </div>
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" data-action="export-backup" onclick="exportBackupJson()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
+                        <button type="button" onclick="exportBackupJson()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
                             <i data-lucide="file-up" class="w-3.5 h-3.5 text-afc-pink"></i> バックアップコピー
                         </button>
-                        <button type="button" data-action="toggle-restore" onclick="toggleRestoreBox()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
+                        <button type="button" onclick="toggleRestoreBox()" class="tap-btn py-2 px-3 rounded-xl bg-afc-bg border border-slate-300 text-xs font-bold text-afc-navy flex items-center justify-center gap-1.5">
                             <i data-lucide="file-down" class="w-3.5 h-3.5 text-afc-navy"></i> データ復元
                         </button>
                     </div>
                     <div id="restore-box" class="hidden mt-2.5 space-y-2 bg-afc-bg p-2.5 rounded-xl border border-slate-200">
                         <textarea id="restore-json-input" rows="3" placeholder="バックアップしたJSONデータをここに貼り付け"
                             class="w-full bg-white border border-slate-300 rounded-lg p-2 text-[11px] font-mono text-afc-navy focus:outline-none"></textarea>
-                        <button type="button" data-action="import-backup" onclick="importBackupJson()" class="w-full py-2 rounded-lg bg-afc-pink text-white font-extrabold text-xs">
+                        <button type="button" onclick="importBackupJson()" class="w-full py-2 rounded-lg bg-afc-pink text-white font-extrabold text-xs">
                             貼り付けたデータで復元する
                         </button>
                     </div>
@@ -863,6 +863,7 @@
                 ourSecondHalf: overrides.ourSecondHalf || 0,
                 oppSecondHalf: overrides.oppSecondHalf || 0,
                 pkEnabled: Boolean(overrides.pkEnabled),
+                pkFirstSide: overrides.pkFirstSide === 'opp' ? 'opp' : 'our',
                 pkUseKickerName: overrides.pkUseKickerName !== undefined ? overrides.pkUseKickerName : true,
                 pkShots: Array.isArray(overrides.pkShots) ? overrides.pkShots : [],
                 ourPk: overrides.ourPk || 0,
@@ -1046,6 +1047,7 @@
                     if (typeof appState.event.isRedWhite !== 'boolean') appState.event.isRedWhite = false;
                     appState.matches.forEach(m => {
                         if (!Array.isArray(m.pkShots)) m.pkShots = [];
+                        if (m.pkFirstSide !== 'opp') m.pkFirstSide = 'our';
                         if (typeof m.pkUseKickerName !== 'boolean') m.pkUseKickerName = true;
                         if (!Array.isArray(m.oppGoals)) m.oppGoals = [];
                         if (!Array.isArray(m.goals)) m.goals = [];
@@ -1370,26 +1372,49 @@
 
         function buildPkTableHtml(m) {
             const shots = Array.isArray(m.pkShots) ? m.pkShots : [];
-            const firstShots = shots.filter(s => s.side === 'our');
-            const secondShots = shots.filter(s => s.side === 'opp');
+            const firstSide = m.pkFirstSide === 'opp' ? 'opp' : 'our';
+            const secondSide = firstSide === 'our' ? 'opp' : 'our';
+
+            const rw = isRedWhiteMode();
+            const ourTeamName = (appState.event && appState.event.teamName)
+                ? appState.event.teamName
+                : (rw ? 'Aチーム' : 'あざみ野FC');
+            const oppTeamName = (m.opponent && m.opponent.trim())
+                ? m.opponent.trim()
+                : (rw ? 'Bチーム' : '相手チーム');
+
+            const sideName = (side) => side === 'our' ? ourTeamName : oppTeamName;
+            const firstTeamName = sideName(firstSide);
+            const secondTeamName = sideName(secondSide);
+
+            const firstShots = shots.filter(s => s.side === firstSide);
+            const secondShots = shots.filter(s => s.side === secondSide);
             const maxKicks = Math.max(firstShots.length, secondShots.length, 0);
 
-            const renderRow = (label, rowShots) => {
+            const renderRow = (orderBadge, label, rowShots) => {
                 const totalO = rowShots.filter(s => s.result === 'O').length;
                 let cellsHtml = '';
                 for (let i = 0; i < maxKicks; i++) {
                     const shot = rowShots[i];
                     if (shot) {
                         const mark = shot.result === 'O' ? '◯' : '✕';
-                        const markClass = shot.result === 'O' ? 'text-afc-pink font-black' : 'text-slate-600 font-black';
-                        cellsHtml += `<td class="px-1.5 py-1 text-center border-b border-slate-100"><button type="button" onclick="togglePkShotResult('${m.id}', '${shot.id}')" class="${markClass} text-xs px-1">${mark}</button></td>`;
+                        const markClass = 'text-afc-navy font-black text-sm leading-none px-1';
+                        cellsHtml += `<td class="px-1.5 py-1 text-center border-b border-slate-100"><button type="button" onclick="togglePkShotResult('${m.id}', '${shot.id}')" class="${markClass}">${mark}</button></td>`;
                     } else {
                         cellsHtml += `<td class="px-1.5 py-1 text-center border-b border-slate-100 text-slate-300">-</td>`;
                     }
                 }
+                const badgeClass = orderBadge === '先'
+                    ? 'bg-afc-pink text-white'
+                    : 'bg-afc-navy text-afc-gold';
                 return `
                     <tr>
-                        <td class="px-2 py-1 font-extrabold text-afc-navy whitespace-nowrap border-b border-slate-100">${label}</td>
+                        <td class="px-2 py-1 font-extrabold text-afc-navy whitespace-nowrap border-b border-slate-100 max-w-[6.5rem]">
+                            <div class="flex items-center gap-1 min-w-0">
+                                <span class="${badgeClass} text-[9px] font-black px-1 py-0.2 rounded shrink-0">${orderBadge}</span>
+                                <span class="truncate" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+                            </div>
+                        </td>
                         ${cellsHtml}
                         <td class="px-2 py-1 text-center font-black text-afc-navy tabular-nums border-b border-slate-100">${totalO}</td>
                     </tr>
@@ -1406,33 +1431,42 @@
                     <table class="w-full text-[11px] border-collapse">
                         <thead>
                             <tr>
-                                <th class="px-2 py-1 text-left font-extrabold text-afc-navy border-b border-slate-200 whitespace-nowrap">チーム</th>
+                                <th class="px-2 py-1 text-left font-extrabold text-afc-navy border-b border-slate-200 whitespace-nowrap max-w-[6.5rem]">チーム</th>
                                 ${headerCols}
                                 <th class="px-2 py-1 text-center font-extrabold text-afc-navy border-b border-slate-200 whitespace-nowrap">合計</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${renderRow('先攻', firstShots)}
-                            ${renderRow('後攻', secondShots)}
+                            ${renderRow('先', firstTeamName, firstShots)}
+                            ${renderRow('後', secondTeamName, secondShots)}
                         </tbody>
                     </table>
                 </div>
-            ` : `<div class="text-[11px] text-slate-500">「＋ 先攻 ◯/✕」「＋ 後攻 ◯/✕」で本数ごとの結果を追加できます。</div>`;
+            ` : `<div class="text-[11px] text-slate-500">「＋ ${escapeHtml(firstTeamName)} ◯/✕」「＋ ${escapeHtml(secondTeamName)} ◯/✕」で本数ごとの結果を追加できます。</div>`;
 
-            const kickerRowsHtml = shots.length > 0 && m.pkUseKickerName !== false ? `
+            const orderedShots = [...shots].sort((a, b) => {
+                const aRank = a.side === firstSide ? 0 : 1;
+                const bRank = b.side === firstSide ? 0 : 1;
+                return aRank - bRank;
+            });
+
+            const kickerRowsHtml = orderedShots.length > 0 && m.pkUseKickerName !== false ? `
                 <div class="space-y-1 pt-1">
-                    ${shots.map((s, sIdx) => {
-                        const sideLabel = s.side === 'our' ? '先攻' : '後攻';
+                    ${orderedShots.map((s) => {
+                        const isFirst = s.side === firstSide;
+                        const sideLabel = sideName(s.side);
+                        const sideShotNum = (isFirst ? firstShots : secondShots).findIndex(x => x.id === s.id) + 1;
                         const markLabel = s.result === 'O' ? '◯' : '✕';
-                        const markClass = s.result === 'O' ? 'text-afc-pink font-black' : 'text-slate-500 font-black';
+                        const markClass = 'text-afc-navy font-black text-sm leading-none px-1.5 rounded bg-afc-bg shrink-0';
                         const kickerOptions = `<option value="">-- キッカー選択 --</option>` + appState.players.map(p =>
                             `<option value="${p.id}" ${s.kickerId === p.id ? 'selected' : ''}>#${escapeHtml(p.number)} ${escapeHtml(p.name)}</option>`
                         ).join('');
                         return `
                             <div class="flex items-center justify-between gap-1.5 bg-white rounded-lg px-2 py-1 border border-slate-200 text-xs">
                                 <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                                    <span class="text-[10px] font-extrabold text-afc-navy shrink-0">${sideLabel} ${sIdx + 1}</span>
-                                    <button type="button" onclick="togglePkShotResult('${m.id}', '${s.id}')" class="${markClass} px-1.5 rounded bg-afc-bg shrink-0">${markLabel}</button>
+                                    <span class="${isFirst ? 'bg-afc-pink text-white' : 'bg-afc-navy text-afc-gold'} text-[9px] font-black px-1 py-0.2 rounded shrink-0">${isFirst ? '先' : '後'}</span>
+                                    <span class="text-[10px] font-extrabold text-afc-navy shrink-0 max-w-[4.5rem] truncate" title="${escapeHtml(sideLabel)} ${sideShotNum}">${escapeHtml(sideLabel)} ${sideShotNum}</span>
+                                    <button type="button" onclick="togglePkShotResult('${m.id}', '${s.id}')" class="${markClass}">${markLabel}</button>
                                     <select onchange="updatePkShotKickerSelect('${m.id}', '${s.id}', this.value)"
                                         class="flex-1 min-w-0 bg-afc-bg border border-slate-200 rounded px-2 py-0.5 text-[11px] font-bold text-afc-navy focus:outline-none focus:border-afc-pink">
                                         ${kickerOptions}
@@ -1449,32 +1483,58 @@
 
             return `
                 <div class="mt-2.5 bg-afc-goldLight/60 p-2.5 rounded-xl border border-afc-gold space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-extrabold text-afc-navy tabular-nums">
-                            PK戦：先攻 ${m.ourPk || 0} - 後攻 ${m.oppPk || 0}
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-afc-navy tabular-nums flex flex-wrap items-center gap-x-1 min-w-0">
+                            <span>PK戦：</span>
+                            <span class="max-w-[6.5rem] truncate" title="${escapeHtml(ourTeamName)}">${escapeHtml(ourTeamName)}</span>
+                            <span>${m.ourPk || 0}</span>
+                            <span>-</span>
+                            <span class="max-w-[6.5rem] truncate" title="${escapeHtml(oppTeamName)}">${escapeHtml(oppTeamName)}</span>
+                            <span>${m.oppPk || 0}</span>
                         </span>
-                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-afc-navy cursor-pointer">
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-afc-navy cursor-pointer shrink-0">
                             <input type="checkbox" ${m.pkUseKickerName !== false ? 'checked' : ''}
                                 onchange="togglePkUseKickerName('${m.id}', this.checked)" class="rounded accent-afc-pink">
                             <span>キッカー名を入れる</span>
                         </label>
                     </div>
-                    <div class="grid grid-cols-4 gap-1 w-full">
-                        <button type="button" onclick="addPkShot('${m.id}', 'our', 'O')"
-                            class="tap-btn bg-afc-pink text-white text-[10px] font-extrabold px-1 py-1 rounded-lg whitespace-nowrap text-center">
-                            ＋ 先攻 ◯
+                    <div class="flex items-center gap-1.5 bg-white/80 rounded-lg p-1 border border-afc-gold/50">
+                        <span class="text-[10px] font-extrabold text-afc-navy px-1 shrink-0">先攻:</span>
+                        <button type="button" onclick="setPkFirstSide('${m.id}', 'our')"
+                            class="tap-btn flex-1 min-w-0 px-2 py-1 rounded-md text-[10px] font-extrabold transition truncate ${firstSide === 'our' ? 'bg-afc-pink text-white shadow-2xs' : 'bg-afc-bg text-slate-600 border border-slate-200'}"
+                            title="${escapeHtml(ourTeamName)}">
+                            ${escapeHtml(ourTeamName)}
                         </button>
-                        <button type="button" onclick="addPkShot('${m.id}', 'our', 'X')"
-                            class="tap-btn bg-white border border-slate-300 text-slate-700 text-[10px] font-extrabold px-1 py-1 rounded-lg whitespace-nowrap text-center">
-                            ＋ 先攻 ✕
+                        <button type="button" onclick="setPkFirstSide('${m.id}', 'opp')"
+                            class="tap-btn flex-1 min-w-0 px-2 py-1 rounded-md text-[10px] font-extrabold transition truncate ${firstSide === 'opp' ? 'bg-afc-navy text-afc-gold shadow-2xs' : 'bg-afc-bg text-slate-600 border border-slate-200'}"
+                            title="${escapeHtml(oppTeamName)}">
+                            ${escapeHtml(oppTeamName)}
                         </button>
-                        <button type="button" onclick="addPkShot('${m.id}', 'opp', 'O')"
-                            class="tap-btn bg-afc-navy text-afc-gold text-[10px] font-extrabold px-1 py-1 rounded-lg whitespace-nowrap text-center">
-                            ＋ 後攻 ◯
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 w-full">
+                        <button type="button" onclick="addPkShot('${m.id}', '${firstSide}', 'O')"
+                            class="tap-btn ${firstSide === 'our' ? 'bg-afc-navy border-2 border-afc-navyDark text-afc-gold' : 'bg-white border-2 border-slate-500 text-afc-navy'} text-[12px] font-black px-2 py-1.5 rounded-lg flex items-center justify-center gap-0.5 min-w-0 leading-none">
+                            <span class="shrink-0">＋</span>
+                            <span class="truncate" title="${escapeHtml(firstTeamName)}">${escapeHtml(firstTeamName)}</span>
+                            <span class="shrink-0">◯</span>
                         </button>
-                        <button type="button" onclick="addPkShot('${m.id}', 'opp', 'X')"
-                            class="tap-btn bg-white border border-slate-300 text-slate-700 text-[10px] font-extrabold px-1 py-1 rounded-lg whitespace-nowrap text-center">
-                            ＋ 後攻 ✕
+                        <button type="button" onclick="addPkShot('${m.id}', '${firstSide}', 'X')"
+                            class="tap-btn ${firstSide === 'our' ? 'bg-afc-navy border-2 border-afc-navyDark text-afc-gold' : 'bg-white border-2 border-slate-500 text-afc-navy'} text-[12px] font-black px-2 py-1.5 rounded-lg flex items-center justify-center gap-0.5 min-w-0 leading-none">
+                            <span class="shrink-0">＋</span>
+                            <span class="truncate" title="${escapeHtml(firstTeamName)}">${escapeHtml(firstTeamName)}</span>
+                            <span class="shrink-0">✕</span>
+                        </button>
+                        <button type="button" onclick="addPkShot('${m.id}', '${secondSide}', 'O')"
+                            class="tap-btn ${secondSide === 'our' ? 'bg-afc-navy border-2 border-afc-navyDark text-afc-gold' : 'bg-white border-2 border-slate-500 text-afc-navy'} text-[12px] font-black px-2 py-1.5 rounded-lg flex items-center justify-center gap-0.5 min-w-0 leading-none">
+                            <span class="shrink-0">＋</span>
+                            <span class="truncate" title="${escapeHtml(secondTeamName)}">${escapeHtml(secondTeamName)}</span>
+                            <span class="shrink-0">◯</span>
+                        </button>
+                        <button type="button" onclick="addPkShot('${m.id}', '${secondSide}', 'X')"
+                            class="tap-btn ${secondSide === 'our' ? 'bg-afc-navy border-2 border-afc-navyDark text-afc-gold' : 'bg-white border-2 border-slate-500 text-afc-navy'} text-[12px] font-black px-2 py-1.5 rounded-lg flex items-center justify-center gap-0.5 min-w-0 leading-none">
+                            <span class="shrink-0">＋</span>
+                            <span class="truncate" title="${escapeHtml(secondTeamName)}">${escapeHtml(secondTeamName)}</span>
+                            <span class="shrink-0">✕</span>
                         </button>
                     </div>
                     ${tableHtml}
@@ -1545,30 +1605,30 @@
                         <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 bg-afc-bg/85 rounded-2xl p-2.5 border border-slate-200/80">
                             <div class="flex items-center justify-center gap-1.5">
                                 <button type="button" onclick="changeSingleScore('${m.id}', 'ourScore', -1)"
-                                    class="tap-btn w-9 h-10 rounded-xl bg-white border border-slate-300 font-black text-lg text-slate-600 shadow-2xs flex items-center justify-center shrink-0">
+                                    class="tap-btn w-9 h-10 rounded-xl bg-afc-navy text-afc-gold border border-afc-navyDark font-black text-xl leading-none shadow-xs flex items-center justify-center shrink-0">
                                     −
                                 </button>
                                 <span class="w-8 text-center text-3xl font-black text-afc-navy tabular-nums">
                                     ${m.ourScore || 0}
                                 </span>
                                 <button type="button" onclick="changeSingleScore('${m.id}', 'ourScore', 1)"
-                                    class="tap-btn w-9 h-10 rounded-xl bg-afc-pink font-black text-lg text-white shadow-xs flex items-center justify-center shrink-0">
+                                    class="tap-btn w-9 h-10 rounded-xl bg-afc-navy text-afc-gold border border-afc-navyDark font-black text-xl leading-none shadow-xs flex items-center justify-center shrink-0">
                                     ＋
                                 </button>
                             </div>
 
-                            <span class="text-xl font-black text-slate-300 px-0.5">-</span>
+                            <span class="text-xl font-black text-slate-500 px-0.5">-</span>
 
                             <div class="flex items-center justify-center gap-1.5">
                                 <button type="button" onclick="changeSingleScore('${m.id}', 'oppScore', -1)"
-                                    class="tap-btn w-9 h-10 rounded-xl bg-white border border-slate-300 font-black text-lg text-slate-600 shadow-2xs flex items-center justify-center shrink-0">
+                                    class="tap-btn w-9 h-10 rounded-xl bg-white text-slate-700 border border-slate-400 font-black text-xl leading-none shadow-xs flex items-center justify-center shrink-0">
                                     −
                                 </button>
                                 <span class="w-8 text-center text-3xl font-black text-slate-700 tabular-nums">
                                     ${m.oppScore || 0}
                                 </span>
                                 <button type="button" onclick="changeSingleScore('${m.id}', 'oppScore', 1)"
-                                    class="tap-btn w-9 h-10 rounded-xl bg-afc-navy font-black text-lg text-white shadow-xs flex items-center justify-center shrink-0">
+                                    class="tap-btn w-9 h-10 rounded-xl bg-white text-slate-700 border border-slate-400 font-black text-xl leading-none shadow-xs flex items-center justify-center shrink-0">
                                     ＋
                                 </button>
                             </div>
@@ -1594,14 +1654,14 @@
                             <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-afc-bg rounded-xl p-1.5 border border-slate-200">
                                 <div class="flex items-center justify-center gap-1">
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'ourFirstHalf', -1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-600 flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-afc-navy text-afc-gold border border-afc-navyDark font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         −
                                     </button>
                                     <span class="w-7 text-center text-xl font-black text-afc-navy tabular-nums">
                                         ${m.ourFirstHalf || 0}
                                     </span>
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'ourFirstHalf', 1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-afc-navy font-black text-base text-white flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-afc-navy text-afc-gold border border-afc-navyDark font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         ＋
                                     </button>
                                 </div>
@@ -1612,14 +1672,14 @@
 
                                 <div class="flex items-center justify-center gap-1">
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'oppFirstHalf', -1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-600 flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-white text-slate-700 border border-slate-400 font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         −
                                     </button>
                                     <span class="w-7 text-center text-xl font-black text-slate-700 tabular-nums">
                                         ${m.oppFirstHalf || 0}
                                     </span>
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'oppFirstHalf', 1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-slate-600 font-black text-base text-white flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-white text-slate-700 border border-slate-400 font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         ＋
                                     </button>
                                 </div>
@@ -1629,14 +1689,14 @@
                             <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-afc-pinkLight/35 rounded-xl p-1.5 border border-afc-pink/30">
                                 <div class="flex items-center justify-center gap-1">
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'ourSecondHalf', -1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-600 flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-afc-navy text-afc-gold border border-afc-navyDark font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         −
                                     </button>
-                                    <span class="w-7 text-center text-xl font-black text-afc-pink tabular-nums">
+                                    <span class="w-7 text-center text-xl font-black text-afc-navy tabular-nums">
                                         ${m.ourSecondHalf || 0}
                                     </span>
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'ourSecondHalf', 1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-afc-pink font-black text-base text-white flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-afc-navy text-afc-gold border border-afc-navyDark font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         ＋
                                     </button>
                                 </div>
@@ -1647,14 +1707,14 @@
 
                                 <div class="flex items-center justify-center gap-1">
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'oppSecondHalf', -1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-600 flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-white text-slate-700 border border-slate-400 font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         −
                                     </button>
                                     <span class="w-7 text-center text-xl font-black text-slate-700 tabular-nums">
                                         ${m.oppSecondHalf || 0}
                                     </span>
                                     <button type="button" onclick="changeHalfScore('${m.id}', 'oppSecondHalf', 1)"
-                                        class="tap-btn w-9 h-9 rounded-lg bg-slate-600 font-black text-base text-white flex items-center justify-center shrink-0">
+                                        class="tap-btn w-9 h-9 rounded-lg bg-white text-slate-700 border border-slate-400 font-black text-lg leading-none flex items-center justify-center shrink-0">
                                         ＋
                                     </button>
                                 </div>
@@ -1699,9 +1759,11 @@
                 const goalsHtml = m.goals.length > 0 ? `
                     <div class="flex flex-wrap gap-1.5 mt-2.5">
                         ${m.goals.map(g => {
-                            const periodBadge = g.period
-                                ? `<span class="text-[10px] ${g.period === '後半' ? 'bg-afc-pink' : 'bg-afc-navy'} text-white px-1.5 py-0.2 rounded mr-0.5">${escapeHtml(g.period)}</span>`
-                                : '';
+                            const periodBadge = g.period === '1本目'
+                                ? `<span class="text-xs leading-none mr-0.5">⚽</span>`
+                                : (g.period
+                                    ? `<span class="text-[10px] ${g.period === '後半' ? 'bg-afc-pink' : 'bg-afc-navy'} text-white px-1.5 py-0.2 rounded mr-0.5">${escapeHtml(g.period)}</span>`
+                                    : '');
                             const playerLabel = g.playerId === 'OTHER'
                                 ? 'その他/OG'
                                 : `#${escapeHtml(g.playerNumber)} ${escapeHtml(g.playerName)}`;
@@ -1758,9 +1820,11 @@
                         ${oppGoalsList.length > 0 ? `
                             <div class="flex flex-wrap gap-1.5">
                                 ${oppGoalsList.map(g => {
-                                    const periodBadge = g.period
-                                        ? `<span class="text-[10px] ${g.period === '後半' ? 'bg-afc-pink' : 'bg-afc-navy'} text-white px-1.5 py-0.2 rounded mr-0.5">${escapeHtml(g.period)}</span>`
-                                        : '';
+                                    const periodBadge = g.period === '1本目'
+                                        ? `<span class="text-xs leading-none mr-0.5">⚽</span>`
+                                        : (g.period
+                                            ? `<span class="text-[10px] ${g.period === '後半' ? 'bg-afc-pink' : 'bg-afc-navy'} text-white px-1.5 py-0.2 rounded mr-0.5">${escapeHtml(g.period)}</span>`
+                                            : '');
                                     const playerLabel = g.playerId === 'OTHER'
                                         ? 'その他/OG'
                                         : `#${escapeHtml(g.playerNumber)} ${escapeHtml(g.playerName)}`;
@@ -2122,6 +2186,14 @@
             renderMatches();
         }
 
+        function setPkFirstSide(matchId, side) {
+            const m = appState.matches.find(x => x.id === matchId);
+            if (!m) return;
+            m.pkFirstSide = side === 'opp' ? 'opp' : 'our';
+            saveState();
+            renderMatches();
+        }
+
         function updateMatchField(matchId, field, value) {
             const m = appState.matches.find(x => x.id === matchId);
             if (!m) return;
@@ -2281,7 +2353,6 @@
         function openEventModal() {
             const modalEl = document.getElementById('event-modal');
             if (!modalEl) return;
-            bindEventModalBackupDelegation();
             try {
                 const ev = (appState && appState.event) ? appState.event : {};
                 const titleEl = document.getElementById('edit-event-title');
@@ -2500,27 +2571,29 @@
             }
             try {
                 const parsed = JSON.parse(raw);
-                if (parsed && parsed.event && Array.isArray(parsed.matches) && Array.isArray(parsed.players)) {
-                    if (!Array.isArray(parsed.history)) parsed.history = [];
-                    if (!Array.isArray(parsed.event.opponents)) parsed.event.opponents = [];
-                    if (typeof parsed.event.isRedWhite !== 'boolean') parsed.event.isRedWhite = false;
-                    parsed.matches.forEach(m => {
-                        if (!Array.isArray(m.pkShots)) m.pkShots = [];
-                        if (typeof m.pkUseKickerName !== 'boolean') m.pkUseKickerName = true;
-                        if (!Array.isArray(m.oppGoals)) m.oppGoals = [];
-                        if (!Array.isArray(m.goals)) m.goals = [];
-                        if (m.oppGk1st === undefined) m.oppGk1st = '';
-                        if (m.oppGk2nd === undefined) m.oppGk2nd = '';
-                    });
-                    appState = parsed;
-                    saveState();
-                    if (input) input.value = '';
-                    closeModal('event-modal');
-                    renderAll();
-                    showToast('データを復元しました！');
-                } else {
+                if (!parsed || typeof parsed !== 'object' || !parsed.event || typeof parsed.event !== 'object' || !Array.isArray(parsed.matches) || !Array.isArray(parsed.players)) {
                     showToast('データ形式が正しくありません');
+                    return;
                 }
+                if (!Array.isArray(parsed.history)) parsed.history = [];
+                if (!Array.isArray(parsed.event.opponents)) parsed.event.opponents = [];
+                if (typeof parsed.event.isRedWhite !== 'boolean') parsed.event.isRedWhite = false;
+                parsed.matches.forEach(m => {
+                    if (!m || typeof m !== 'object') return;
+                    if (!Array.isArray(m.pkShots)) m.pkShots = [];
+                    if (m.pkFirstSide !== 'opp') m.pkFirstSide = 'our';
+                    if (typeof m.pkUseKickerName !== 'boolean') m.pkUseKickerName = true;
+                    if (!Array.isArray(m.oppGoals)) m.oppGoals = [];
+                    if (!Array.isArray(m.goals)) m.goals = [];
+                    if (m.oppGk1st === undefined) m.oppGk1st = '';
+                    if (m.oppGk2nd === undefined) m.oppGk2nd = '';
+                });
+                appState = parsed;
+                saveState();
+                if (input) input.value = '';
+                closeModal('event-modal');
+                renderAll();
+                showToast('データを復元しました！');
             } catch (e) {
                 console.error('importBackupJson error:', e);
                 showToast('データの読み込みに失敗しました');
@@ -3027,12 +3100,12 @@
 
             appState.matches.forEach(m => {
                 const totals = getMatchTotals(m);
-                const opp = (m.opponent && m.opponent.trim()) ? m.opponent.trim() : '-';
+                const opp = (m.opponent && m.opponent.trim()) ? m.opponent.trim() : '';
                 const timeCourt = [m.time, m.court].filter(Boolean).join('｜');
                 const pkStr = m.pkEnabled ? ` (PK ${m.ourPk || 0}-${m.oppPk || 0})` : '';
 
                 text += `■ ${m.badge}${timeCourt ? ' ' + timeCourt : ''}\n`;
-                text += `${teamName} ${totals.our} - ${totals.opp}${pkStr} ${opp}\n`;
+                text += `${teamName} ${totals.our} - ${totals.opp}${pkStr}${opp ? ' ' + opp : ''}\n`;
 
                 if (m.formatType === 'halves') {
                     text += `（前半 ${m.ourFirstHalf || 0}-${m.oppFirstHalf || 0} / 後半 ${m.ourSecondHalf || 0}-${m.oppSecondHalf || 0}）\n`;
@@ -3043,7 +3116,7 @@
 
                 if (m.goals.length > 0) {
                     const goalList = m.goals.map(g => {
-                        const pPrefix = g.period ? `${g.period}` : '';
+                        const pPrefix = (g.period && !/^\d+本目$/.test(g.period)) ? `${g.period}` : '';
                         const minStr = g.minute ? `${g.minute}分` : '';
                         const nameStr = g.playerId === 'OTHER' ? 'その他/OG' : `#${g.playerNumber} ${g.playerName}`;
                         return `${pPrefix}${minStr}（${nameStr}）`;
@@ -3055,7 +3128,7 @@
 
                 if (Array.isArray(m.oppGoals) && m.oppGoals.length > 0) {
                     const oppGoalList = m.oppGoals.map(g => {
-                        const pPrefix = g.period ? `${g.period}` : '';
+                        const pPrefix = (g.period && !/^\d+本目$/.test(g.period)) ? `${g.period}` : '';
                         const minStr = g.minute ? `${g.minute}分` : '';
                         const nameStr = g.playerId === 'OTHER' ? 'その他/OG' : `#${g.playerNumber} ${g.playerName}`;
                         return `${pPrefix}${minStr}（${nameStr}）`;
@@ -3065,7 +3138,7 @@
 
                 if (Array.isArray(m.oppGoals) && m.oppGoals.length > 0) {
                     const oppGoalList = m.oppGoals.map(g => {
-                        const pPrefix = g.period ? `${g.period}` : '';
+                        const pPrefix = (g.period && !/^\d+本目$/.test(g.period)) ? `${g.period}` : '';
                         const minStr = g.minute ? `${g.minute}分` : '';
                         const nameStr = g.playerId === 'OTHER' ? 'その他/OG' : `#${g.playerNumber} ${g.playerName}`;
                         return `${pPrefix}${minStr}（${nameStr}）`;
@@ -3074,14 +3147,20 @@
                 }
 
                 if (m.pkEnabled && Array.isArray(m.pkShots) && m.pkShots.length > 0) {
-                    const pkDetail = m.pkShots.map((s, idx) => {
+                    const rw = isRedWhiteMode();
+                    const firstSide = m.pkFirstSide === 'opp' ? 'opp' : 'our';
+                    const ourTeamLabel = (appState.event && appState.event.teamName) ? appState.event.teamName : (rw ? 'Aチーム' : 'あざみ野FC');
+                    const oppTeamLabel = (m.opponent && m.opponent.trim()) ? m.opponent.trim() : (rw ? 'Bチーム' : '相手チーム');
+                    const orderedPkShots = [...m.pkShots].sort((a, b) => (a.side === firstSide ? 0 : 1) - (b.side === firstSide ? 0 : 1));
+                    const pkDetail = orderedPkShots.map((s, idx) => {
                         const mark = s.result === 'O' ? '◯' : '✕';
-                        const side = s.side === 'our' ? '先攻' : '後攻';
+                        const side = s.side === 'our' ? ourTeamLabel : oppTeamLabel;
+                        const orderLabel = s.side === firstSide ? '先' : '後';
                         const pObj = s.kickerId ? appState.players.find(x => x.id === s.kickerId) : null;
                         const kName = (m.pkUseKickerName !== false)
                             ? (pObj ? `:${pObj.name}` : (s.kicker && s.kicker.trim() ? `:${s.kicker.trim()}` : ''))
                             : '';
-                        return `${idx + 1}(${side})${mark}${kName}`;
+                        return `${idx + 1}(${orderLabel}:${side})${mark}${kName}`;
                     }).join(' ');
                     text += `・PK詳細：${pkDetail}\n`;
                 }
@@ -3497,15 +3576,15 @@
                         : '';
 
                     const leftGoalsHtml = m.goals.length > 0
-                        ? `<div class="${st.rowGap} w-full">
-                            ${m.goals.map(g => {
-                                const pPrefix = g.period ? `${g.period}` : '';
+                        ? (() => {
+                            const renderGoalItem = (g) => {
+                                const pPrefix = (g.period && !g.period.endsWith('本目')) ? `${g.period}` : '';
                                 const minStr = g.minute ? `${g.minute}分` : '--分';
                                 const timeLabel = `${pPrefix}${minStr}`;
                                 const numLabel = g.playerId === 'OTHER' ? 'OG' : `#${g.playerNumber}`;
                                 const nameLabel = g.playerId === 'OTHER' ? 'その他/OG' : g.playerName;
                                 return `
-                                    <div class="grid ${st.goalCols} items-center gap-1 ${st.detailText} font-extrabold text-afc-navy leading-snug w-full">
+                                    <div class="grid ${st.goalCols} items-center gap-1 ${st.detailText} font-extrabold text-afc-navy leading-snug w-full min-w-0">
                                         <span class="inline-flex items-center gap-0.5 text-afc-pink font-extrabold tabular-nums whitespace-nowrap overflow-hidden">
                                             <span>⚽</span>
                                             <span>${escapeHtml(timeLabel)}</span>
@@ -3518,8 +3597,21 @@
                                         </div>
                                     </div>
                                 `;
-                            }).join('')}
-                        </div>`
+                            };
+                            const useTwoCols = m.goals.length >= 4;
+                            if (useTwoCols) {
+                                const splitAt = Math.ceil(m.goals.length / 2);
+                                const col1 = m.goals.slice(0, splitAt);
+                                const col2 = m.goals.slice(splitAt);
+                                return `
+                                    <div class="grid grid-cols-2 items-start gap-x-2 gap-y-0.5 w-full min-w-0">
+                                        <div class="${st.rowGap} min-w-0">${col1.map(renderGoalItem).join('')}</div>
+                                        <div class="${st.rowGap} min-w-0">${col2.map(renderGoalItem).join('')}</div>
+                                    </div>
+                                `;
+                            }
+                            return `<div class="${st.rowGap} w-full min-w-0">${m.goals.map(renderGoalItem).join('')}</div>`;
+                        })()
                         : '';
 
                     const gkColsClass = isHalves ? st.gkColsHalves : st.gkColsSingle;
@@ -3534,18 +3626,18 @@
                         if (p1) gkRows.push({ label: 'GK', player: p1 });
                     }
 
-                    const rightGkHtml = gkRows.length > 0
-                        ? `<div class="${st.rowGap} w-full">
+                    const bottomGkHtml = gkRows.length > 0
+                        ? `<div class="pt-1 border-t border-slate-100 flex flex-wrap items-center justify-start gap-x-3 gap-y-0.5 w-full min-w-0 shrink-0">
                             ${gkRows.map(r => `
-                                <div class="grid ${gkColsClass} items-center gap-1 ${st.detailText} font-extrabold text-afc-navy leading-snug w-full">
-                                    <span class="inline-flex items-center gap-0.5 text-afc-navy font-extrabold whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1 ${st.detailText} font-extrabold text-afc-navy leading-snug min-w-0 max-w-full">
+                                    <span class="inline-flex items-center gap-0.5 text-afc-navy font-extrabold whitespace-nowrap shrink-0">
                                         <span>🧤</span>
                                         <span>${escapeHtml(r.label)}</span>
                                     </span>
-                                    <span class="text-center bg-afc-gold text-afc-navy rounded px-0.5 py-0.2 font-extrabold tabular-nums whitespace-nowrap">
+                                    <span class="text-center bg-afc-gold text-afc-navy rounded px-1 py-0.2 font-extrabold tabular-nums whitespace-nowrap shrink-0">
                                         #${escapeHtml(r.player.number)}
                                     </span>
-                                    <div class="ss-fit-box w-full min-w-0 overflow-hidden text-left">
+                                    <div class="ss-fit-box min-w-0 overflow-hidden text-left">
                                         <span class="ss-fit-item inline-block whitespace-nowrap font-extrabold text-afc-navy">${escapeHtml(r.player.name)}</span>
                                     </div>
                                 </div>
@@ -3553,26 +3645,18 @@
                         </div>`
                         : '';
 
-                    const hasColumns = Boolean(leftGoalsHtml || rightGkHtml);
-                    const columnsSectionHtml = hasColumns ? `
-                        <div class="grid ${leftGoalsHtml && rightGkHtml ? 'grid-cols-[1.15fr_0.85fr]' : 'grid-cols-1'} items-start gap-2 w-full">
-                            ${leftGoalsHtml ? `<div class="min-w-0 w-full">${leftGoalsHtml}</div>` : ''}
-                            ${rightGkHtml ? `<div class="min-w-0 w-full self-start">${rightGkHtml}</div>` : ''}
-                        </div>
-                    ` : '';
-
                     const memoFullRowHtml = (m.memo && m.memo.trim()) ? `
-                        <div class="ss-fit-box w-full min-w-0 overflow-hidden leading-tight text-left">
+                        <div class="ss-fit-box w-full min-w-0 overflow-hidden leading-tight text-left shrink-0">
                             <span class="ss-fit-item inline-block whitespace-nowrap text-slate-600 font-bold ${st.detailText}">📝 ${escapeHtml(m.memo.trim())}</span>
                         </div>
                     ` : '';
 
-                    const hasDetailSection = Boolean(hasColumns || memoFullRowHtml);
+                    const hasDetailSection = Boolean(leftGoalsHtml || bottomGkHtml || memoFullRowHtml);
 
                     return `
-                        <div class="bg-white text-afc-navy rounded-xl ${st.cardPad} border-l-4 border-afc-gold shadow-xs flex-1 min-h-0 flex flex-col justify-between">
+                        <div class="bg-white text-afc-navy rounded-xl ${st.cardPad} border-l-4 border-afc-gold shadow-xs flex-1 min-h-0 overflow-hidden flex flex-col justify-between gap-1">
                             <!-- 上段：試合ラベル・スコア（横並び）・対戦相手 -->
-                            <div class="flex items-center justify-between gap-1.5 leading-tight shrink-0">
+                            <div class="flex items-center justify-between gap-1.5 leading-tight shrink-0 relative z-10 bg-white">
                                 <div class="flex items-center gap-1 min-w-0 shrink-0">
                                     ${resultTag}
                                     <span class="bg-afc-navy text-afc-gold font-extrabold px-1.5 py-0.5 rounded ${st.metaText} leading-none">${escapeHtml(m.badge)}</span>
@@ -3593,11 +3677,12 @@
                                 </div>
                             </div>
 
-                            <!-- 下段：左列＝得点者縦リスト ／ 右上列＝GK縦リスト（枠なし） ＋ メモ行 -->
+                            <!-- 下段：得点者（左上揃え・4得点以上は2列）＋ メモ行 ＋ 最下部GK行（横線区切り） -->
                             ${hasDetailSection ? `
-                                <div class="${st.detailTopPad} border-t border-slate-100 flex-1 min-h-0 flex flex-col justify-center gap-1 w-full">
-                                    ${columnsSectionHtml}
+                                <div class="${st.detailTopPad} border-t border-slate-100 flex-1 min-h-0 overflow-hidden flex flex-col justify-start items-start gap-1 w-full">
+                                    ${leftGoalsHtml ? `<div class="w-full min-w-0 flex-1 overflow-hidden">${leftGoalsHtml}</div>` : ''}
                                     ${memoFullRowHtml}
+                                    ${bottomGkHtml}
                                 </div>
                             ` : ''}
                         </div>
@@ -3672,7 +3757,6 @@
             try {
                 loadState();
                 bindPresetModalButtons();
-                bindEventModalBackupDelegation();
                 bindGoalModalAndMatchesDelegation();
                 renderAll();
                 refreshIcons();
