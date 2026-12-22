@@ -1404,26 +1404,24 @@
                         cellsHtml += `<td class="px-1.5 py-1 text-center border-b border-slate-100 text-slate-300">-</td>`;
                     }
                 }
-                const badgeClass = orderBadge === '先'
-                    ? 'bg-afc-pink text-white'
-                    : 'bg-afc-navy text-afc-gold';
+                const badgeClass = 'text-[10px] font-bold text-slate-400 shrink-0';
                 return `
                     <tr>
-                        <td class="px-2 py-1 font-extrabold text-afc-navy whitespace-nowrap border-b border-slate-100 max-w-[6.5rem]">
+                        <td class="px-2 py-1 font-extrabold text-afc-navy whitespace-nowrap border-b border-slate-100 w-px max-w-[6.5rem]">
                             <div class="flex items-center gap-1 min-w-0">
-                                <span class="${badgeClass} text-[9px] font-black px-1 py-0.2 rounded shrink-0">${orderBadge}</span>
+                                <span class="${badgeClass}">${orderBadge}</span>
                                 <span class="truncate" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
                             </div>
                         </td>
                         ${cellsHtml}
-                        <td class="px-2 py-1 text-center font-black text-afc-navy tabular-nums border-b border-slate-100">${totalO}</td>
+                        <td class="px-2 py-1 text-center font-black text-afc-navy tabular-nums border-b border-slate-100 w-px whitespace-nowrap">${totalO}</td>
                     </tr>
                 `;
             };
 
             let headerCols = '';
             for (let k = 1; k <= maxKicks; k++) {
-                headerCols += `<th class="px-1.5 py-1 text-center font-extrabold text-slate-500 border-b border-slate-200 tabular-nums">${k}</th>`;
+                headerCols += `<th class="px-1.5 py-1 text-center font-extrabold text-slate-500 border-b border-slate-200 tabular-nums w-8">${k}</th>`;
             }
 
             const tableHtml = maxKicks > 0 ? `
@@ -1431,9 +1429,9 @@
                     <table class="w-full text-[11px] border-collapse">
                         <thead>
                             <tr>
-                                <th class="px-2 py-1 text-left font-extrabold text-afc-navy border-b border-slate-200 whitespace-nowrap max-w-[6.5rem]">チーム</th>
+                                <th class="px-2 py-1 text-left font-extrabold text-afc-navy border-b border-slate-200 whitespace-nowrap w-px max-w-[6.5rem]">チーム</th>
                                 ${headerCols}
-                                <th class="px-2 py-1 text-center font-extrabold text-afc-navy border-b border-slate-200 whitespace-nowrap">合計</th>
+                                <th class="px-2 py-1 text-center font-extrabold text-afc-navy border-b border-slate-200 whitespace-nowrap w-px">合計</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1464,7 +1462,7 @@
                         return `
                             <div class="flex items-center justify-between gap-1.5 bg-white rounded-lg px-2 py-1 border border-slate-200 text-xs">
                                 <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                                    <span class="${isFirst ? 'bg-afc-pink text-white' : 'bg-afc-navy text-afc-gold'} text-[9px] font-black px-1 py-0.2 rounded shrink-0">${isFirst ? '先' : '後'}</span>
+                                    <span class="text-[10px] font-bold text-slate-400 shrink-0">${isFirst ? '先' : '後'}</span>
                                     <span class="text-[10px] font-extrabold text-afc-navy shrink-0 max-w-[4.5rem] truncate" title="${escapeHtml(sideLabel)} ${sideShotNum}">${escapeHtml(sideLabel)} ${sideShotNum}</span>
                                     <button type="button" onclick="togglePkShotResult('${m.id}', '${s.id}')" class="${markClass}">${markLabel}</button>
                                     <select onchange="updatePkShotKickerSelect('${m.id}', '${s.id}', this.value)"
@@ -1501,12 +1499,12 @@
                     <div class="flex items-center gap-1.5 bg-white/80 rounded-lg p-1 border border-afc-gold/50">
                         <span class="text-[10px] font-extrabold text-afc-navy px-1 shrink-0">先攻:</span>
                         <button type="button" onclick="setPkFirstSide('${m.id}', 'our')"
-                            class="tap-btn flex-1 min-w-0 px-2 py-1 rounded-md text-[10px] font-extrabold transition truncate ${firstSide === 'our' ? 'bg-afc-pink text-white shadow-2xs' : 'bg-afc-bg text-slate-600 border border-slate-200'}"
+                            class="tap-btn flex-1 min-w-0 px-2 py-1 rounded-md text-[10px] font-extrabold transition truncate ${firstSide === 'our' ? 'bg-afc-navy text-afc-gold shadow-2xs' : 'text-slate-600 hover:bg-slate-100'}"
                             title="${escapeHtml(ourTeamName)}">
                             ${escapeHtml(ourTeamName)}
                         </button>
                         <button type="button" onclick="setPkFirstSide('${m.id}', 'opp')"
-                            class="tap-btn flex-1 min-w-0 px-2 py-1 rounded-md text-[10px] font-extrabold transition truncate ${firstSide === 'opp' ? 'bg-afc-navy text-afc-gold shadow-2xs' : 'bg-afc-bg text-slate-600 border border-slate-200'}"
+                            class="tap-btn flex-1 min-w-0 px-2 py-1 rounded-md text-[10px] font-extrabold transition truncate ${firstSide === 'opp' ? 'bg-afc-navy text-afc-gold shadow-2xs' : 'text-slate-600 hover:bg-slate-100'}"
                             title="${escapeHtml(oppTeamName)}">
                             ${escapeHtml(oppTeamName)}
                         </button>
